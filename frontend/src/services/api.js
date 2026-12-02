@@ -53,3 +53,10 @@ export const pincodesApi = {
       timeout: 90000,
     }),
 };
+
+export const pincodeMapApi = {
+  getAll: () => api.get('/store-pincode-map'),
+  getStatus: () => api.get('/store-pincode-map/status'),
+  rebuild: (opts = {}) => api.post('/store-pincode-map/rebuild', opts),
+  cancel: () => api.post('/store-pincode-map/cancel'),
+};

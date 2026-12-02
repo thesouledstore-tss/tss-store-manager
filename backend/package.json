@@ -8,7 +8,8 @@
     "build:postcodes": "node scripts/build-postcode-master.js",
     "build:centroids": "node scripts/build-pincode-centroids.js",
     "import:excel": "node scripts/import-excel-pincodes.js",
-    "replace:stores": "node scripts/replace-stores.js"
+    "replace:stores": "node scripts/replace-stores.js",
+    "build:map": "node scripts/build-store-pincode-map.js"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",
@@ -20,9 +21,13 @@
     "multer": "^1.4.5-lts.1",
     "node-cron": "^4.2.1",
     "node-fetch": "^3.3.2",
+    "pg": "^8.23.1",
     "xlsx": "^0.18.5"
   },
   "devDependencies": {
     "nodemon": "^3.0.3"
+  },
+  "engines": {
+    "node": ">=20.0.0"
   }
 }

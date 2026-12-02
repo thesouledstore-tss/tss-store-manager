@@ -39,16 +39,15 @@ const CENTROID_STORE_SLACK_KM = 5;
  * Used to drop obvious OSM mis-tags (e.g. 250001 Meerut on a Pune clinic node).
  */
 const ZONE_BY_FIRST_DIGIT = {
-  1: { minLat: 28, maxLat: 35.5, minLon: 72, maxLon: 77.5 },
-  2: { minLat: 26, maxLat: 31.5, minLon: 76.5, maxLon: 84.5 },
-  3: { minLat: 20, maxLat: 27, minLon: 68, maxLon: 76.5 },
-  4: { minLat: 15, maxLat: 22.5, minLon: 72.5, maxLon: 81 },
-  5: { minLat: 12.5, maxLat: 20, minLon: 74, maxLon: 84.5 },
-  6: { minLat: 8, maxLat: 13.5, minLon: 74.5, maxLon: 80.5 },
-  7: { minLat: 20, maxLat: 28.5, minLon: 84, maxLon: 97.5 },
-  8: { minLat: 21.5, maxLat: 27.5, minLon: 83, maxLon: 88.5 },
+  1: { minLat: 27.0, maxLat: 37.5, minLon: 72.0, maxLon: 81.0 },  // DL, HR, PB, HP, J&K, Ladakh
+  2: { minLat: 23.8, maxLat: 31.5, minLon: 76.5, maxLon: 85.0 },  // UP, Uttarakhand
+  3: { minLat: 20.0, maxLat: 30.5, minLon: 68.0, maxLon: 78.5 },  // RJ, GJ, DD, DNH
+  4: { minLat: 14.5, maxLat: 26.9, minLon: 72.5, maxLon: 84.5 },  // MH, MP, CG, GA
+  5: { minLat: 11.5, maxLat: 20.0, minLon: 73.8, maxLon: 85.0 },  // AP, TG, KA
+  6: { minLat: 8.0,  maxLat: 13.8, minLon: 72.0, maxLon: 80.5 },  // TN, KL, PY, LD
+  7: { minLat: 6.0,  maxLat: 29.5, minLon: 80.0, maxLon: 97.5 },  // WB, OR, NE states, A&N
+  8: { minLat: 21.5, maxLat: 27.6, minLon: 83.0, maxLon: 88.5 },  // BR, JH
 };
-
 /**
  * Fine-grained 3-digit postal district zones.
  * When a prefix is present here it replaces the coarse first-digit check.
@@ -103,6 +102,37 @@ const ZONE_BY_PREFIX3 = {
   432: { minLat: 19.55, maxLat: 20.25, minLon: 74.90, maxLon: 76.60 }, // Aurangabad district
   440: { minLat: 20.85, maxLat: 21.45, minLon: 78.75, maxLon: 79.35 }, // Nagpur city
   441: { minLat: 20.45, maxLat: 21.55, minLon: 78.45, maxLon: 79.85 }, // Nagpur district
+  442: { minLat: 19.30, maxLat: 21.30, minLon: 78.30, maxLon: 80.50 }, // Wardha / Chandrapur
+  443: { minLat: 19.80, maxLat: 21.30, minLon: 75.90, maxLon: 77.00 }, // Buldhana
+  444: { minLat: 19.95, maxLat: 21.85, minLon: 75.95, maxLon: 78.55 }, // Amravati / Akola
+  445: { minLat: 19.45, maxLat: 20.95, minLon: 77.30, maxLon: 79.25 }, // Yavatmal
+  // ── Madhya Pradesh / Chhattisgarh ───────────────────────────────────────────
+  452: { minLat: 22.50, maxLat: 23.00, minLon: 75.60, maxLon: 76.20 }, // Indore city
+  453: { minLat: 22.25, maxLat: 23.15, minLon: 75.25, maxLon: 76.45 }, // Indore district
+  454: { minLat: 22.20, maxLat: 23.00, minLon: 75.00, maxLon: 76.00 }, // Dhar
+  456: { minLat: 23.00, maxLat: 23.90, minLon: 75.20, maxLon: 76.40 }, // Ujjain
+  457: { minLat: 23.25, maxLat: 24.20, minLon: 74.60, maxLon: 75.90 }, // Ratlam
+  462: { minLat: 23.00, maxLat: 23.50, minLon: 77.10, maxLon: 77.75 }, // Bhopal city
+  463: { minLat: 22.80, maxLat: 23.80, minLon: 76.90, maxLon: 78.40 }, // Bhopal district
+  464: { minLat: 23.20, maxLat: 24.40, minLon: 77.60, maxLon: 78.60 }, // Vidisha / Sagar west
+  482: { minLat: 22.90, maxLat: 23.60, minLon: 79.60, maxLon: 80.30 }, // Jabalpur
+  492: { minLat: 20.85, maxLat: 21.65, minLon: 81.30, maxLon: 82.15 }, // Raipur city
+  493: { minLat: 20.60, maxLat: 22.00, minLon: 81.10, maxLon: 82.70 }, // Raipur district
+  490: { minLat: 20.80, maxLat: 21.50, minLon: 81.10, maxLon: 81.80 }, // Durg / Bhilai
+  // ── Uttar Pradesh (east) ─────────────────────────────────────────────────────
+  211: { minLat: 25.05, maxLat: 25.85, minLon: 81.45, maxLon: 82.35 }, // Prayagraj city
+  212: { minLat: 24.90, maxLat: 26.10, minLon: 81.10, maxLon: 82.60 }, // Prayagraj district
+  221: { minLat: 24.85, maxLat: 25.75, minLon: 82.55, maxLon: 83.55 }, // Varanasi
+  226: { minLat: 26.60, maxLat: 27.10, minLon: 80.70, maxLon: 81.25 }, // Lucknow city
+  227: { minLat: 26.40, maxLat: 27.30, minLon: 80.70, maxLon: 81.70 }, // Lucknow district
+  // ── Punjab ───────────────────────────────────────────────────────────────────
+  143: { minLat: 31.30, maxLat: 32.10, minLon: 74.50, maxLon: 75.40 }, // Amritsar
+  144: { minLat: 30.90, maxLat: 31.80, minLon: 75.20, maxLon: 76.10 }, // Jalandhar
+  151: { minLat: 29.80, maxLat: 30.80, minLon: 74.60, maxLon: 75.60 }, // Bathinda
+  // ── Rajasthan ────────────────────────────────────────────────────────────────
+  332: { minLat: 27.20, maxLat: 28.25, minLon: 74.50, maxLon: 75.70 }, // Sikar
+  342: { minLat: 25.90, maxLat: 26.70, minLon: 72.60, maxLon: 73.40 }, // Jodhpur
+  313: { minLat: 24.30, maxLat: 25.10, minLon: 73.40, maxLon: 74.30 }, // Udaipur
   // ── Andhra Pradesh / Telangana ───────────────────────────────────────────────
   500: { minLat: 17.10, maxLat: 17.90, minLon: 78.15, maxLon: 79.00 }, // Hyderabad / Secunderabad
   501: { minLat: 16.75, maxLat: 17.90, minLon: 77.75, maxLon: 79.05 }, // Ranga Reddy / HYD outskirts

@@ -68,16 +68,63 @@ The map shows the store location with a radius circle. The pincode search itself
 
 ## Deploy
 
-### Backend → Railway
-1. Push `backend/` to a GitHub repo
-2. Create a new Railway project → connect repo
-3. Set env vars: `JWT_SECRET`, `FRONTEND_URL` (your Vercel URL)
-4. Railway auto-detects `Procfile` and runs `node index.js`
+Both services run on Railway, in the **Retail Projects** project.
 
-### Frontend → Vercel
-1. Push `frontend/` to GitHub
-2. Import in Vercel → Framework: Vite
-3. Set env vars: `VITE_API_URL` (**must be `https://`** e.g. `https://your-app.up.railway.app/api`), `VITE_GOOGLE_MAPS_KEY`
+| Service | Root dir | URL |
+|---|---|---|
+| `store-manager-api` | `backend/` | https://store-manager-api-production-3189441d.up.railway.app |
+| `store-manager-web` | `frontend/` | https://store-manager-web-production.up.railway.app |
+
+### Backend (`store-manager-api`)
+
+Railway runs `npm start` (`node index.js`). Required variables:
+
+| Variable | Value |
+|---|---|
+| `JWT_SECRET` | random secret — rotating it logs everyone out |
+| `FRONTEND_URL` | the web service URL (CORS allow-list, comma-separated) |
+| `DB_PATH` | `/data/store_dashboard.db` |
+| `STORE_ADMIN_EMAIL` | `devansh.saxena@thesouledstore.com` |
+| `SLACK_BOT_TOKEN` | `xoxb-...` — **login does not work without this** |
+
+`PORT` is injected by Railway; don't set it.
+
+**The volume matters.** SQLite holds the stores, the authorized-user list and the
+pincode cache. A volume is mounted at `/data` and `DB_PATH` points inside it — without
+that, every redeploy starts from an empty database and re-seeds from
+`data/tss-stores.seed.json`, losing all edits and onboarded users.
+
+### Frontend (`store-manager-web`)
+
+Railway runs `npm run build` then `npm start`, which serves `dist/` via `server.cjs`
+(SPA fallback, the same thing `vercel.json` does on Vercel).
+
+| Variable | Value |
+|---|---|
+| `VITE_API_URL` | the API URL **plus `/api`**, over `https://` |
+| `VITE_GOOGLE_MAPS_KEY` | optional — without it the map area shows a hint instead |
+
+Vite inlines `VITE_*` at **build** time, so changing either one needs a redeploy,
+not just a restart.
+
+### Background jobs
+
+The API process also runs three cron jobs (IST) — see `lib/scheduler.js`.
+Set `DISABLE_SCHEDULER=1` to turn them off (recommended for local dev).
+
+Note that the monthly centroid rebuild writes `data/pincode_centroids.json` inside
+the container, so a redeploy resets it to the committed copy and the job simply
+refetches on its next run.
+
+### Pincode search reliability
+
+Public Overpass mirrors are individually unreliable, so `lib/overpassClient.js`
+hedges across five of them and is tunable without a code change:
+`OVERPASS_MIRRORS`, `OVERPASS_TIMEOUT_MS`, `OVERPASS_HEDGE_MS`,
+`OVERPASS_BUDGET_MS`, `OVERPASS_COOLDOWN_MS`, `OVERPASS_USER_AGENT`.
+
+Only add **full-planet** mirrors. Regional extracts (e.g. `overpass.osm.ch`) answer
+HTTP 200 with zero elements for Indian bounding boxes rather than failing.
 
 ---
 

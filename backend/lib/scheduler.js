@@ -28,21 +28,15 @@
 const cron = require('node-cron');
 const path = require('path');
 const fs = require('fs');
-const https = require('https');
 const crypto = require('crypto');
 const { getDb } = require('../db/database');
+const { queryOverpass } = require('./overpassClient');
 const { saveCache } = require('./pincodeCache');
-const { isServiceablePincode } = require('./postcodeMaster');
-const { isPincodePlausibleAtCoords, isPincodeCentroidNearStore } = require('./pincodeRegion');
+const { fetchPincodesFromOverpass } = require('./pincodeSearch');
 
 const CACHE_MAX_AGE_DAYS = parseInt(process.env.CACHE_MAX_AGE_DAYS || '30', 10);
 const WARMUP_RANGE_KM = parseFloat(process.env.WARMUP_RANGE_KM || '10');
 const CENTROIDS_PATH = path.join(__dirname, '../data/pincode_centroids.json');
-const OVERPASS_MIRRORS = [
-  'overpass-api.de',
-  'overpass.kumi.systems',
-  'overpass.openstreetmap.ru',
-];
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -50,54 +44,10 @@ function log(job, msg) {
   console.log(`[scheduler:${job}] ${new Date().toISOString()} ${msg}`);
 }
 
-function haversine(lat1, lon1, lat2, lon2) {
-  const R = 6371;
-  const dLat = ((lat2 - lat1) * Math.PI) / 180;
-  const dLon = ((lon2 - lon1) * Math.PI) / 180;
-  const a =
-    Math.sin(dLat / 2) ** 2 +
-    Math.cos((lat1 * Math.PI) / 180) *
-      Math.cos((lat2 * Math.PI) / 180) *
-      Math.sin(dLon / 2) ** 2;
-  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-}
-
-function fetchOverpass(mirror, body) {
-  return new Promise((resolve, reject) => {
-    const opts = {
-      hostname: mirror,
-      path: '/api/interpreter',
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/x-www-form-urlencoded',
-        'Content-Length': Buffer.byteLength(body),
-        'User-Agent': 'tss-pincode-scheduler/1.0',
-      },
-      timeout: 90000,
-    };
-    const req = https.request(opts, res => {
-      let d = '';
-      res.on('data', c => { d += c; });
-      res.on('end', () => {
-        if (res.statusCode !== 200) { reject(new Error(`HTTP ${res.statusCode}`)); return; }
-        try { resolve(JSON.parse(d)); }
-        catch { reject(new Error('JSON parse failed')); }
-      });
-    });
-    req.on('error', reject);
-    req.on('timeout', () => { req.destroy(); reject(new Error('timeout')); });
-    req.write(body);
-    req.end();
-  });
-}
-
-async function overpassWithFallback(query) {
-  let last;
-  for (const m of OVERPASS_MIRRORS) {
-    try { return await fetchOverpass(m, 'data=' + encodeURIComponent(query)); }
-    catch (e) { last = e; }
-  }
-  throw last;
+// All Overpass traffic goes through the shared client, which handles mirror
+// rotation, User-Agent, retries and request serialisation.
+function overpassWithFallback(query) {
+  return queryOverpass(query);
 }
 
 // ── Job 1: Centroid rebuild ───────────────────────────────────────────────────
@@ -236,41 +186,11 @@ async function warmupActiveStores() {
       const lon = parseFloat(store.longitude);
       const radiusKm = WARMUP_RANGE_KM;
 
-      const latDelta = radiusKm / 111;
-      const lonDelta = radiusKm / (111 * Math.cos((lat * Math.PI) / 180));
-      const bbox = `${(lat - latDelta).toFixed(6)},${(lon - lonDelta).toFixed(6)},${(lat + latDelta).toFixed(6)},${(lon + lonDelta).toFixed(6)}`;
+      const { allResults, results, excludedResults } =
+        await fetchPincodesFromOverpass(lat, lon, radiusKm, null);
 
-      const query = `[out:json][timeout:25];(relation["boundary"="postal_code"](${bbox});relation["postal_code"](${bbox});node["postal_code"](${bbox});node["addr:postcode"](${bbox}););out tags center;`;
-      const data = await overpassWithFallback(query);
-
-      const seen = new Map();
-      for (const el of data.elements) {
-        const pincode = el.tags?.postal_code || el.tags?.['addr:postcode'] || el.tags?.postcode;
-        if (!pincode || !/^\d{6}$/.test(pincode)) continue;
-        const elLat = el.lat ?? el.center?.lat;
-        const elLon = el.lon ?? el.center?.lon;
-        if (elLat == null) continue;
-        const dist = haversine(lat, lon, elLat, elLon);
-        if (dist > radiusKm) continue;
-        if (!isPincodePlausibleAtCoords(pincode, elLat, elLon)) continue;
-        if (!isPincodeCentroidNearStore(pincode, lat, lon, radiusKm)) continue;
-        if (!seen.has(pincode) || seen.get(pincode).distance > dist) {
-          seen.set(pincode, {
-            pincode, lat: elLat, lon: elLon,
-            distance: parseFloat(dist.toFixed(2)),
-            name: el.tags?.name || el.tags?.['addr:suburb'] || '',
-            city: el.tags?.['addr:city'] || '',
-            state: el.tags?.['addr:state'] || '',
-          });
-        }
-      }
-
-      const all = Array.from(seen.values()).sort((a, b) => a.distance - b.distance);
-      const serviceable = all.filter(p => isServiceablePincode(p.pincode));
-      const excluded = all.filter(p => !isServiceablePincode(p.pincode));
-
-      saveCache(store.id, radiusKm, lat, lon, serviceable, all.length, excluded.length, excluded);
-      log('warmup', `  ${store.store_name}: ${serviceable.length} pincodes cached`);
+      saveCache(store.id, radiusKm, lat, lon, results, allResults.length, excludedResults.length, excludedResults);
+      log('warmup', `  ${store.store_name}: ${results.length} pincodes cached`);
       success++;
 
       // Polite delay between stores to avoid hammering Overpass
