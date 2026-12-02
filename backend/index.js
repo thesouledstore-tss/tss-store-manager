@@ -34,6 +34,7 @@ startScheduler();
 app.use('/api/auth', require('./routes/auth'));
 app.use('/api/stores', require('./routes/stores'));
 app.use('/api/pincodes', require('./routes/pincodes'));
+app.use('/api/store-pincode-map', require('./routes/storePincodeMap'));
 
 app.get('/api/health', (_, res) => res.json({ status: 'ok', timestamp: new Date().toISOString() }));
 

@@ -104,6 +104,25 @@ function initSchema() {
     );
   `);
 
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS store_mapped_pincodes (
+      store_id INTEGER PRIMARY KEY,
+      store_name TEXT NOT NULL,
+      store_pincode TEXT,
+      store_lat REAL NOT NULL,
+      store_lon REAL NOT NULL,
+      p0 TEXT NOT NULL DEFAULT '',
+      p1 TEXT NOT NULL DEFAULT '',
+      p2 TEXT NOT NULL DEFAULT '',
+      p3 TEXT NOT NULL DEFAULT '',
+      p0_count INTEGER NOT NULL DEFAULT 0,
+      p1_count INTEGER NOT NULL DEFAULT 0,
+      p2_count INTEGER NOT NULL DEFAULT 0,
+      p3_count INTEGER NOT NULL DEFAULT 0,
+      built_at DATETIME DEFAULT CURRENT_TIMESTAMP
+    );
+  `);
+
   seedStoresIfEmpty(db);
 }
 

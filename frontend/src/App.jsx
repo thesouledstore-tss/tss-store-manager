@@ -3,6 +3,7 @@ import { AuthProvider, useAuth } from './context/AuthContext';
 import Login from './pages/Login';
 import Dashboard from './pages/Dashboard';
 import AllPincodes from './pages/AllPincodes';
+import PincodeMap from './pages/PincodeMap';
 import StoreManager from './pages/StoreManager';
 import Layout from './components/Layout';
 
@@ -26,6 +27,7 @@ export default function App() {
         <Route path="/" element={<ProtectedRoute><Layout /></ProtectedRoute>}>
           <Route index element={<Dashboard />} />
           <Route path="all-pincodes" element={<AllPincodes />} />
+          <Route path="pincode-map" element={<PincodeMap />} />
           <Route path="stores" element={<StoreManager />} />
         </Route>
       </Routes>

@@ -8,7 +8,8 @@
     "build:postcodes": "node scripts/build-postcode-master.js",
     "build:centroids": "node scripts/build-pincode-centroids.js",
     "import:excel": "node scripts/import-excel-pincodes.js",
-    "replace:stores": "node scripts/replace-stores.js"
+    "replace:stores": "node scripts/replace-stores.js",
+    "build:map": "node scripts/build-store-pincode-map.js"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",

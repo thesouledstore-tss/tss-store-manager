@@ -1,6 +1,6 @@
 import { Outlet, NavLink, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { LayoutDashboard, Store, LogOut, Radius } from 'lucide-react';
+import { LayoutDashboard, Store, LogOut, Radius, Table2 } from 'lucide-react';
 import Logo from './Logo';
 
 export default function Layout() {
@@ -51,6 +51,17 @@ export default function Layout() {
           >
             <Radius className="w-4 h-4" />
             All Pincodes
+          </NavLink>
+          <NavLink
+            to="/pincode-map"
+            className={({ isActive }) =>
+              `flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors ${
+                isActive ? 'bg-tss-red text-white' : 'text-gray-400 hover:text-white hover:bg-white/10'
+              }`
+            }
+          >
+            <Table2 className="w-4 h-4" />
+            Pincode Map
           </NavLink>
           <NavLink
             to="/stores"
