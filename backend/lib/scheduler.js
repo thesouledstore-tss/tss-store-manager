@@ -28,9 +28,9 @@
 const cron = require('node-cron');
 const path = require('path');
 const fs = require('fs');
-const https = require('https');
 const crypto = require('crypto');
 const { getDb } = require('../db/database');
+const { queryOverpass } = require('./overpassClient');
 const { saveCache } = require('./pincodeCache');
 const { isServiceablePincode } = require('./postcodeMaster');
 const { isPincodePlausibleAtCoords, isPincodeCentroidNearStore } = require('./pincodeRegion');
@@ -38,11 +38,6 @@ const { isPincodePlausibleAtCoords, isPincodeCentroidNearStore } = require('./pi
 const CACHE_MAX_AGE_DAYS = parseInt(process.env.CACHE_MAX_AGE_DAYS || '30', 10);
 const WARMUP_RANGE_KM = parseFloat(process.env.WARMUP_RANGE_KM || '10');
 const CENTROIDS_PATH = path.join(__dirname, '../data/pincode_centroids.json');
-const OVERPASS_MIRRORS = [
-  'overpass-api.de',
-  'overpass.kumi.systems',
-  'overpass.openstreetmap.ru',
-];
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -62,42 +57,10 @@ function haversine(lat1, lon1, lat2, lon2) {
   return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
 }
 
-function fetchOverpass(mirror, body) {
-  return new Promise((resolve, reject) => {
-    const opts = {
-      hostname: mirror,
-      path: '/api/interpreter',
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/x-www-form-urlencoded',
-        'Content-Length': Buffer.byteLength(body),
-        'User-Agent': 'tss-pincode-scheduler/1.0',
-      },
-      timeout: 90000,
-    };
-    const req = https.request(opts, res => {
-      let d = '';
-      res.on('data', c => { d += c; });
-      res.on('end', () => {
-        if (res.statusCode !== 200) { reject(new Error(`HTTP ${res.statusCode}`)); return; }
-        try { resolve(JSON.parse(d)); }
-        catch { reject(new Error('JSON parse failed')); }
-      });
-    });
-    req.on('error', reject);
-    req.on('timeout', () => { req.destroy(); reject(new Error('timeout')); });
-    req.write(body);
-    req.end();
-  });
-}
-
-async function overpassWithFallback(query) {
-  let last;
-  for (const m of OVERPASS_MIRRORS) {
-    try { return await fetchOverpass(m, 'data=' + encodeURIComponent(query)); }
-    catch (e) { last = e; }
-  }
-  throw last;
+// All Overpass traffic goes through the shared client, which handles mirror
+// rotation, User-Agent, retries and request serialisation.
+function overpassWithFallback(query) {
+  return queryOverpass(query);
 }
 
 // ── Job 1: Centroid rebuild ───────────────────────────────────────────────────
