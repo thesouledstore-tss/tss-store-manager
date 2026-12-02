@@ -2,6 +2,7 @@ import { Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import Login from './pages/Login';
 import Dashboard from './pages/Dashboard';
+import AllPincodes from './pages/AllPincodes';
 import StoreManager from './pages/StoreManager';
 import Layout from './components/Layout';
 
@@ -24,6 +25,7 @@ export default function App() {
         <Route path="/login" element={<PublicRoute><Login /></PublicRoute>} />
         <Route path="/" element={<ProtectedRoute><Layout /></ProtectedRoute>}>
           <Route index element={<Dashboard />} />
+          <Route path="all-pincodes" element={<AllPincodes />} />
           <Route path="stores" element={<StoreManager />} />
         </Route>
       </Routes>
