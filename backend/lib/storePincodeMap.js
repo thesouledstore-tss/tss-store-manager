@@ -140,18 +140,29 @@ function listStores(db) {
 }
 
 /**
- * Some rows — warehouses in particular — carry latitude/longitude of 0, which
- * is a point in the Gulf of Guinea rather than a real location. Searching
- * there burns an Overpass query to return nothing and writes a row that looks
- * like a legitimate "no pincodes nearby" result, so these are skipped and
- * reported instead.
+ * Reject coordinates that cannot be an Indian store.
+ *
+ * The store list contains two kinds of unusable rows: warehouses left at
+ * (0, 0), which is in the Gulf of Guinea, and placeholder records sitting at
+ * (45, 35) in the Black Sea — the seven Shoppers Stop entries and "Test Store,
+ * Mumbai", all carrying pincode 111111. Searching either burns an Overpass
+ * query to return nothing and writes a row indistinguishable from a genuine
+ * "no pincodes nearby", so a plain India bounding box filters both out.
+ *
+ * Coordinates inside the box but wrong for their pincode (an offshore event
+ * venue, a Punjab store tagged in Chhattisgarh) cannot be caught here — those
+ * surface as zero-coverage rows and are flagged in the UI instead.
  */
+const INDIA_BBOX = { minLat: 6.0, maxLat: 37.5, minLon: 68.0, maxLon: 97.5 };
+
 function hasUsableCoords(store) {
   const lat = parseFloat(store.latitude);
   const lon = parseFloat(store.longitude);
   if (!Number.isFinite(lat) || !Number.isFinite(lon)) return false;
-  if (lat === 0 && lon === 0) return false;
-  return Math.abs(lat) <= 90 && Math.abs(lon) <= 180;
+  return (
+    lat >= INDIA_BBOX.minLat && lat <= INDIA_BBOX.maxLat &&
+    lon >= INDIA_BBOX.minLon && lon <= INDIA_BBOX.maxLon
+  );
 }
 
 /**
