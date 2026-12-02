@@ -9,24 +9,39 @@ const {
   getMap,
   getMapRow,
 } = require('../lib/storePincodeMap');
+const { backendInfo } = require('../lib/mapStore');
 
 const router = express.Router();
 router.use(authMiddleware);
 
 const BAND_META = BANDS.map(({ col, km }) => ({ column: col, range_km: km }));
 
-router.get('/', (_req, res) => {
-  res.json({ bands: BAND_META, rows: getMap(), build: getBuildState() });
+router.get('/', async (_req, res) => {
+  try {
+    res.json({
+      bands: BAND_META,
+      storage: backendInfo(),
+      rows: await getMap(),
+      build: getBuildState(),
+    });
+  } catch (err) {
+    console.error('[pincode-map] read failed:', err.message);
+    res.status(503).json({ error: `Could not read the mapping table: ${err.message}` });
+  }
 });
 
 router.get('/status', (_req, res) => {
   res.json(getBuildState());
 });
 
-router.get('/:storeId', (req, res) => {
-  const row = getMapRow(parseInt(req.params.storeId, 10));
-  if (!row) return res.status(404).json({ error: 'No mapping for this store yet' });
-  res.json(row);
+router.get('/:storeId', async (req, res) => {
+  try {
+    const row = await getMapRow(parseInt(req.params.storeId, 10));
+    if (!row) return res.status(404).json({ error: 'No mapping for this store yet' });
+    res.json(row);
+  } catch (err) {
+    res.status(503).json({ error: `Could not read the mapping table: ${err.message}` });
+  }
 });
 
 /**

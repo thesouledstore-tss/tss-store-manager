@@ -31,6 +31,7 @@ const { getDb } = require('../db/database');
 const { fetchPincodesFromOverpass } = require('./pincodeSearch');
 const { getCachedSearch, saveCache } = require('./pincodeCache');
 const { isPincodeCentroidNearStore } = require('./pincodeRegion');
+const mapStore = require('./mapStore');
 
 const BANDS = [
   { col: 'p0', km: 5 },
@@ -64,25 +65,6 @@ function getBuildState() {
 function log(msg) {
   console.log(`[pincode-map] ${new Date().toISOString()} ${msg}`);
 }
-
-const UPSERT = `
-  INSERT INTO store_mapped_pincodes (
-    store_id, store_name, store_pincode, store_lat, store_lon,
-    p0, p1, p2, p3, p0_count, p1_count, p2_count, p3_count, built_at
-  ) VALUES (
-    @store_id, @store_name, @store_pincode, @store_lat, @store_lon,
-    @p0, @p1, @p2, @p3, @p0_count, @p1_count, @p2_count, @p3_count, CURRENT_TIMESTAMP
-  )
-  ON CONFLICT(store_id) DO UPDATE SET
-    store_name    = excluded.store_name,
-    store_pincode = excluded.store_pincode,
-    store_lat     = excluded.store_lat,
-    store_lon     = excluded.store_lon,
-    p0 = excluded.p0, p1 = excluded.p1, p2 = excluded.p2, p3 = excluded.p3,
-    p0_count = excluded.p0_count, p1_count = excluded.p1_count,
-    p2_count = excluded.p2_count, p3_count = excluded.p3_count,
-    built_at = CURRENT_TIMESTAMP
-`;
 
 /**
  * Slice one distance-sorted result set into the four nested bands.
@@ -186,9 +168,7 @@ async function buildStorePincodeMap({ refresh = false, onlyMissing = false } = {
   let stores = listStores(db);
 
   if (onlyMissing) {
-    const built = new Set(
-      db.prepare('SELECT store_id FROM store_mapped_pincodes').all().map((r) => r.store_id)
-    );
+    const built = new Set(await mapStore.builtStoreIds());
     stores = stores.filter((s) => !built.has(s.id));
   }
 
@@ -209,11 +189,11 @@ async function buildStorePincodeMap({ refresh = false, onlyMissing = false } = {
     cancelled: false,
   };
 
-  log(`Starting build for ${stores.length} store(s) (refresh=${refresh}, onlyMissing=${onlyMissing})`);
+  await mapStore.ensureReady();
+  log(`Starting build for ${stores.length} store(s) (refresh=${refresh}, onlyMissing=${onlyMissing}) -> ${mapStore.backendInfo().backend}`);
   if (skippable.length > 0) {
     log(`  Skipping ${skippable.length} store(s) with no usable coordinates: ${skippable.map((s2) => s2.store_name).join(', ')}`);
   }
-  const upsert = db.prepare(UPSERT);
 
   for (const store of stores) {
     if (state.cancelled) {
@@ -225,7 +205,7 @@ async function buildStorePincodeMap({ refresh = false, onlyMissing = false } = {
     try {
       const { allResults, fromCache } = await resolveWidest(store, { refresh });
       const row = buildRowForStore(store, allResults);
-      upsert.run(row);
+      await mapStore.upsertRow(row);
       state.done += 1;
       log(
         `  ${store.store_name}: ${row.p0_count}/${row.p1_count}/${row.p2_count}/${row.p3_count}` +
@@ -254,20 +234,11 @@ function cancelBuild() {
 }
 
 function getMap() {
-  return getDb()
-    .prepare(`
-      SELECT store_id, store_name, store_pincode, store_lat, store_lon,
-             p0, p1, p2, p3, p0_count, p1_count, p2_count, p3_count, built_at
-      FROM store_mapped_pincodes
-      ORDER BY store_name
-    `)
-    .all();
+  return mapStore.listRows();
 }
 
 function getMapRow(storeId) {
-  return getDb()
-    .prepare('SELECT * FROM store_mapped_pincodes WHERE store_id = ?')
-    .get(storeId);
+  return mapStore.getRow(storeId);
 }
 
 module.exports = {

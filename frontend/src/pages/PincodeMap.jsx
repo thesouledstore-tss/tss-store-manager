@@ -21,6 +21,7 @@ export default function PincodeMap() {
   const { user } = useAuth();
   const [rows, setRows] = useState([]);
   const [build, setBuild] = useState(null);
+  const [storage, setStorage] = useState(null);
   const [loading, setLoading] = useState(true);
   const [query, setQuery] = useState('');
   const [detail, setDetail] = useState(null); // { row, col }
@@ -33,6 +34,7 @@ export default function PincodeMap() {
       const { data } = await pincodeMapApi.getAll();
       setRows(data.rows || []);
       setBuild(data.build || null);
+      setStorage(data.storage || null);
       return data.build;
     } catch {
       if (!silent) toast.error('Failed to load the pincode map');
@@ -135,6 +137,15 @@ export default function PincodeMap() {
               <code className="text-xs bg-gray-100 px-1.5 py-0.5 rounded">store_mapped_pincodes</code>
               {' '}— pincodes within 5/10/15/20 km of each store. Bands are nested: p1 includes all of p0.
             </p>
+            {storage && (
+              <p className="text-xs text-gray-400 mt-1">
+                {storage.backend === 'postgres' ? (
+                  <>Stored in Postgres ({storage.host}) — queryable with any SQL client or BI tool.</>
+                ) : (
+                  <>Stored in local SQLite — set DATABASE_URL to use Postgres.</>
+                )}
+              </p>
+            )}
           </div>
 
           <div className="flex items-center gap-2">
